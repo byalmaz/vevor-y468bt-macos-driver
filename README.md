@@ -16,6 +16,7 @@ This driver:
 
 - sends the same TSPL commands to the printer as the VEVOR driver does with its default settings;
 - adds a dithering option for grayscale images (photos, gray logos);
+- shows its options in 10 languages, following the language of macOS;
 - installs no background process.
 
 ## Install
@@ -55,6 +56,14 @@ sudo bash dist/uninstall.sh
 
 Option keywords are the same as in the VEVOR driver, so existing `lp -o ...` commands keep working.
 
+## Languages
+
+The print dialog shows the options in the language of macOS: English, Simplified Chinese, Hindi,
+Spanish, French, Arabic, Bengali, Portuguese, Russian or Urdu. Any other language gets English.
+
+The translations live in `tools/make_ppd.py`. They have not been reviewed by native speakers, so
+corrections are welcome.
+
 ## How it works
 
 `src/rastertovevor.c` is a CUPS filter. It reads the 8-bit raster produced by macOS, converts it to
@@ -75,7 +84,7 @@ cd test && python3 fuzz.py   # random options and images
 
 ## Limitations
 
-- Option labels in the print dialog, script messages and code comments are in French.
+- Script messages and code comments are in French.
 - The printer does not answer any status query over USB, so the driver cannot report an empty roll
   or an open cover.
 - There is no command to switch off the printer or its LED. You have to cut its power.

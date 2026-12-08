@@ -16,7 +16,7 @@ Ce pilote :
 
 - envoie à l'imprimante les mêmes commandes TSPL que le pilote VEVOR, avec les réglages par défaut ;
 - ajoute une option de tramage pour les images en niveaux de gris (photos, logos) ;
-- affiche ses options en français ;
+- affiche ses options dans 10 langues, selon la langue de macOS ;
 - n'installe aucun programme d'arrière-plan.
 
 ## Installation
@@ -55,6 +55,14 @@ sudo bash dist/uninstall.sh
 | Décalage horizontal / vertical | -20 à +20 mm | 0 |
 
 Les noms d'options sont ceux du pilote VEVOR, donc les commandes `lp -o ...` existantes continuent de fonctionner.
+
+## Langues
+
+La fenêtre d'impression affiche les options dans la langue de macOS : anglais, chinois simplifié, hindi,
+espagnol, français, arabe, bengali, portugais, russe ou ourdou. Les autres langues obtiennent l'anglais.
+
+Les traductions se trouvent dans `tools/make_ppd.py`. Elles n'ont pas été relues par des locuteurs natifs :
+les corrections sont les bienvenues.
 
 ## Fonctionnement
 

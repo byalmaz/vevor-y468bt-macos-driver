@@ -1,6 +1,7 @@
 build/
 dist/rastertovevor
 dist/VEVOR-Y468BT-natif.ppd
+dist/*.pkg
 test/*.ras
 test/*.orig
 test/*.new

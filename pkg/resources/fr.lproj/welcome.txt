@@ -1,0 +1,9 @@
+Ce programme installe le pilote natif Apple Silicon de l'imprimante d'étiquettes VEVOR Y468BT.
+
+Il crée l'imprimante « VEVOR_Y468BT ». Si elle existe déjà, elle est basculée sur ce pilote.
+
+Rien ne tourne en arrière-plan. Pour désinstaller plus tard, lancer dans le Terminal :
+
+sudo bash /Library/Printers/VevorY468Natif/uninstall.sh
+
+Projet non officiel, sans lien avec VEVOR.

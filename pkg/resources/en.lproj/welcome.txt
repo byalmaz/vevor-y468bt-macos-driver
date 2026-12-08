@@ -1,0 +1,9 @@
+This installs the native Apple Silicon driver for the VEVOR Y468BT label printer.
+
+It creates the "VEVOR_Y468BT" printer. If that printer already exists, it is switched to this driver.
+
+Nothing runs in the background. To uninstall later, run in Terminal:
+
+sudo bash /Library/Printers/VevorY468Natif/uninstall.sh
+
+Unofficial project, not affiliated with VEVOR.

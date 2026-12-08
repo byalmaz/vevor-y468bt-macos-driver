@@ -1,0 +1,3 @@
+#!/bin/bash
+# Lancé par l'installateur une fois les fichiers copiés : crée ou met à jour l'imprimante.
+exec /bin/bash /Library/Printers/VevorY468Natif/install.sh

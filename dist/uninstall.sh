@@ -15,7 +15,9 @@ for q in VEVOR_Y468BT VEVOR_Y468BT_Natif; do
   fi
 done
 
-rm -f "$DEST/rastertovevor" "$DEST/VEVOR-Y468BT-natif.ppd"
+rm -f "$DEST/rastertovevor" "$DEST/VEVOR-Y468BT-natif.ppd" \
+      "$DEST/install.sh" "$DEST/uninstall.sh" "$DEST/supprimer-pilote-intel.sh"
 rmdir "$DEST" 2>/dev/null || true
+pkgutil --forget com.github.byalmaz.vevor-y468bt-driver >/dev/null 2>&1 || true
 
 echo "Pilote natif désinstallé."

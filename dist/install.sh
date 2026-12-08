@@ -1,6 +1,7 @@
 #!/bin/bash
 # Installe le pilote natif VEVOR Y468BT (Apple Silicon) et lui confie l'imprimante VEVOR_Y468BT.
 # Si l'imprimante existe déjà avec le pilote VEVOR d'origine, elle est basculée sur le pilote natif.
+# Lancé depuis le dossier d'installation (cas de l'installateur .pkg), il ne fait que régler l'imprimante.
 # DRY_RUN=1 affiche les commandes sans rien modifier.
 set -euo pipefail
 
@@ -21,11 +22,16 @@ for f in rastertovevor VEVOR-Y468BT-natif.ppd; do
   [ -f "$HERE/$f" ] || { echo "Fichier manquant : $HERE/$f (lancer « make » d'abord)" >&2; exit 1; }
 done
 
-# CUPS n'exécute un filtre que s'il appartient à root et n'est modifiable par personne d'autre.
-run install -d -o root -g wheel -m 755 "$DEST"
-run install -o root -g wheel -m 755 "$HERE/rastertovevor" "$DEST/rastertovevor"
-run install -o root -g wheel -m 644 "$HERE/VEVOR-Y468BT-natif.ppd" "$DEST/VEVOR-Y468BT-natif.ppd"
-run xattr -d com.apple.quarantine "$DEST/rastertovevor" 2>/dev/null || true
+if [ "$HERE" != "$DEST" ]; then
+  # CUPS n'exécute un filtre que s'il appartient à root et n'est modifiable par personne d'autre.
+  run install -d -o root -g wheel -m 755 "$DEST"
+  run install -o root -g wheel -m 755 "$HERE/rastertovevor" "$DEST/rastertovevor"
+  run install -o root -g wheel -m 644 "$HERE/VEVOR-Y468BT-natif.ppd" "$DEST/VEVOR-Y468BT-natif.ppd"
+  for f in install.sh uninstall.sh supprimer-pilote-intel.sh; do
+    run install -o root -g wheel -m 755 "$HERE/$f" "$DEST/$f"
+  done
+  run xattr -d com.apple.quarantine "$DEST/rastertovevor" 2>/dev/null || true
+fi
 
 # Adresse USB : celle d'une file existante, sinon détection, sinon adresse connue.
 URI=""
@@ -51,5 +57,5 @@ echo "Imprimante $QUEUE -> $URI (pilote natif Apple Silicon)"
 if [ -e /Library/LaunchDaemons/com.launch.vevor.plist ]; then
   echo
   echo "Le pilote Intel de VEVOR est encore présent et peut reprendre la main sur l'imprimante."
-  echo "Pour le retirer :  sudo bash \"$HERE/supprimer-pilote-intel.sh\""
+  echo "Pour le retirer :  sudo bash $DEST/supprimer-pilote-intel.sh"
 fi

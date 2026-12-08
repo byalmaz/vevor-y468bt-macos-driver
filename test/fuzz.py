@@ -33,7 +33,7 @@ for i in range(N):
     open(path, "wb").write(sync + b"".join(page(W, H) for _ in range(npages)))
     env = dict(os.environ, PPD=PPDF, DEVICE_URI="usb://VEVOR/Y468BT?serial=0000000", PRINTER="VEVOR_Y468BT")
     a = subprocess.run([ORIG, "1", "u", "t", "1", opts, path], env=env, capture_output=True)
-    b = subprocess.run([NEW, "1", "u", "t", "1", opts, path], env=env, capture_output=True)
+    b = subprocess.run([NEW, "1", "u", "t", "1", opts + " SkipBlankLabels=0", path], env=env, capture_output=True)   # le pilote d'origine imprime les pages vides
     if a.returncode != b.returncode or a.stdout != b.stdout:
         bad += 1; print(f"DIFF #{i}: {W}x{H} pages={npages} opts=[{opts}] codes={a.returncode}/{b.returncode} tailles={len(a.stdout)}/{len(b.stdout)}")
     else:

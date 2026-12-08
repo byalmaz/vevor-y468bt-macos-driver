@@ -75,6 +75,9 @@ TEXT = {
         "grp_layout": "Layout", "h_off": "Horizontal offset", "v_off": "Vertical offset", "rot": "Rotation",
         "dotted": "Dotted line between labels", "no": "No", "yes": "Yes",
         "custom": "Custom size", "rot_none": "None", "rot_180": "180 degrees", "rot_cw": "90 degrees clockwise", "rot_ccw": "90 degrees counterclockwise",
+        "gray_auto": "Automatic (sharp text, dithered images)",
+        "copies": "Printer repeats identical labels", "grp_eco": "Paper saving",
+        "skip_blank": "Skip blank labels", "save_paper": "Trim blank end (continuous paper)",
     },
     "zh_CN": {
         "size": "标签尺寸", "res": "分辨率", "grp_printer": "打印机设置",
@@ -85,6 +88,9 @@ TEXT = {
         "grp_layout": "布局", "h_off": "水平偏移", "v_off": "垂直偏移", "rot": "旋转",
         "dotted": "标签间虚线", "no": "否", "yes": "是",
         "custom": "自定义尺寸", "rot_none": "无", "rot_180": "180°", "rot_cw": "顺时针 90°", "rot_ccw": "逆时针 90°",
+        "gray_auto": "自动（文字清晰，图像抖动）",
+        "copies": "由打印机重复相同标签", "grp_eco": "节省纸张",
+        "skip_blank": "跳过空白标签", "save_paper": "裁掉末尾空白（连续纸）",
     },
     "hi": {
         "size": "लेबल का आकार", "res": "रिज़ॉल्यूशन", "grp_printer": "प्रिंटर",
@@ -95,6 +101,9 @@ TEXT = {
         "grp_layout": "लेआउट", "h_off": "क्षैतिज ऑफ़सेट", "v_off": "ऊर्ध्वाधर ऑफ़सेट", "rot": "घुमाव",
         "dotted": "लेबलों के बीच बिंदीदार रेखा", "no": "नहीं", "yes": "हाँ",
         "custom": "कस्टम आकार", "rot_none": "कोई नहीं", "rot_180": "180°", "rot_cw": "90° दक्षिणावर्त", "rot_ccw": "90° वामावर्त",
+        "gray_auto": "ऑटो (स्पष्ट पाठ, डिथर छवियाँ)",
+        "copies": "समान लेबल प्रिंटर दोहराए", "grp_eco": "कागज़ की बचत",
+        "skip_blank": "खाली लेबल छोड़ें", "save_paper": "खाली अंत हटाएँ (निरंतर कागज़)",
     },
     "es": {
         "size": "Tamaño de etiqueta", "res": "Resolución", "grp_printer": "Ajustes de la impresora",
@@ -106,6 +115,9 @@ TEXT = {
         "grp_layout": "Diseño", "h_off": "Desplazamiento horizontal", "v_off": "Desplazamiento vertical", "rot": "Rotación",
         "dotted": "Línea de puntos entre etiquetas", "no": "No", "yes": "Sí",
         "custom": "Tamaño personalizado", "rot_none": "Ninguna", "rot_180": "180°", "rot_cw": "90° en sentido horario", "rot_ccw": "90° en sentido antihorario",
+        "gray_auto": "Automático (texto nítido, imágenes tramadas)",
+        "copies": "La impresora repite las etiquetas idénticas", "grp_eco": "Ahorro de papel",
+        "skip_blank": "Omitir etiquetas en blanco", "save_paper": "Recortar el final en blanco (papel continuo)",
     },
     "fr": {
         "size": "Format d'étiquette", "res": "Résolution", "grp_printer": "Réglages de l'imprimante",
@@ -117,6 +129,9 @@ TEXT = {
         "grp_layout": "Mise en page", "h_off": "Décalage horizontal", "v_off": "Décalage vertical", "rot": "Rotation",
         "dotted": "Ligne pointillée entre les étiquettes", "no": "Non", "yes": "Oui",
         "custom": "Format personnalisé", "rot_none": "Aucune", "rot_180": "180°", "rot_cw": "90° sens horaire", "rot_ccw": "90° sens antihoraire",
+        "gray_auto": "Automatique (texte net, images tramées)",
+        "copies": "Copies répétées par l'imprimante", "grp_eco": "Économie de papier",
+        "skip_blank": "Ne pas imprimer les étiquettes vides", "save_paper": "Couper la fin vide (papier continu)",
     },
     "ar": {
         "size": "حجم الملصق", "res": "الدقة", "grp_printer": "إعدادات الطابعة",
@@ -127,6 +142,9 @@ TEXT = {
         "grp_layout": "التخطيط", "h_off": "الإزاحة الأفقية", "v_off": "الإزاحة الرأسية", "rot": "التدوير",
         "dotted": "خط منقط بين الملصقات", "no": "لا", "yes": "نعم",
         "custom": "حجم مخصص", "rot_none": "بدون", "rot_180": "180°", "rot_cw": "90° مع عقارب الساعة", "rot_ccw": "90° عكس عقارب الساعة",
+        "gray_auto": "تلقائي (نص واضح، صور منقطة)",
+        "copies": "الطابعة تكرر الملصقات المتطابقة", "grp_eco": "توفير الورق",
+        "skip_blank": "تخطي الملصقات الفارغة", "save_paper": "قص النهاية الفارغة (ورق متصل)",
     },
     "bn": {
         "size": "লেবেলের আকার", "res": "রেজোলিউশন", "grp_printer": "প্রিন্টার",
@@ -137,6 +155,9 @@ TEXT = {
         "grp_layout": "লেআউট", "h_off": "অনুভূমিক অফসেট", "v_off": "উল্লম্ব অফসেট", "rot": "ঘূর্ণন",
         "dotted": "লেবেলের মাঝে ডটেড লাইন", "no": "না", "yes": "হ্যাঁ",
         "custom": "কাস্টম আকার", "rot_none": "নেই", "rot_180": "180°", "rot_cw": "90° ঘড়ির কাঁটার দিকে", "rot_ccw": "90° ঘড়ির কাঁটার বিপরীতে",
+        "gray_auto": "অটো (স্পষ্ট লেখা, ডিদার ছবি)",
+        "copies": "প্রিন্টারে কপি পুনরাবৃত্তি", "grp_eco": "কাগজ সাশ্রয়",
+        "skip_blank": "ফাঁকা লেবেল বাদ দিন", "save_paper": "ফাঁকা শেষ অংশ ছাঁটুন (রোল কাগজ)",
     },
     "pt": {
         "size": "Tamanho da etiqueta", "res": "Resolução", "grp_printer": "Ajustes da impressora",
@@ -147,6 +168,9 @@ TEXT = {
         "grp_layout": "Layout", "h_off": "Deslocamento horizontal", "v_off": "Deslocamento vertical", "rot": "Rotação",
         "dotted": "Linha pontilhada entre etiquetas", "no": "Não", "yes": "Sim",
         "custom": "Tamanho personalizado", "rot_none": "Nenhuma", "rot_180": "180°", "rot_cw": "90° no sentido horário", "rot_ccw": "90° no sentido anti-horário",
+        "gray_auto": "Automático (texto nítido, imagens pontilhadas)",
+        "copies": "A impressora repete etiquetas idênticas", "grp_eco": "Economia de papel",
+        "skip_blank": "Ignorar etiquetas em branco", "save_paper": "Cortar o final em branco (papel contínuo)",
     },
     "ru": {
         "size": "Размер этикетки", "res": "Разрешение", "grp_printer": "Настройки принтера",
@@ -157,6 +181,9 @@ TEXT = {
         "grp_layout": "Макет", "h_off": "Смещение по горизонтали", "v_off": "Смещение по вертикали", "rot": "Поворот",
         "dotted": "Пунктир между этикетками", "no": "Нет", "yes": "Да",
         "custom": "Произвольный размер", "rot_none": "Нет", "rot_180": "180°", "rot_cw": "90° по часовой стрелке", "rot_ccw": "90° против часовой стрелки",
+        "gray_auto": "Авто (чёткий текст, растр для изображений)",
+        "copies": "Принтер повторяет одинаковые этикетки", "grp_eco": "Экономия бумаги",
+        "skip_blank": "Пропускать пустые этикетки", "save_paper": "Обрезать пустой конец (непрерывная лента)",
     },
     "ur": {
         "size": "لیبل کا سائز", "res": "ریزولوشن", "grp_printer": "پرنٹر کی ترتیبات",
@@ -167,6 +194,9 @@ TEXT = {
         "grp_layout": "لے آؤٹ", "h_off": "افقی آفسیٹ", "v_off": "عمودی آفسیٹ", "rot": "گردش",
         "dotted": "لیبلوں کے درمیان نقطہ دار لکیر", "no": "نہیں", "yes": "ہاں",
         "custom": "حسب ضرورت سائز", "rot_none": "کوئی نہیں", "rot_180": "180°", "rot_cw": "90° گھڑی کی سمت", "rot_ccw": "90° گھڑی کی مخالف سمت",
+        "gray_auto": "خودکار (واضح متن، ڈیدر تصاویر)",
+        "copies": "یکساں لیبل پرنٹر خود دہرائے", "grp_eco": "کاغذ کی بچت",
+        "skip_blank": "خالی لیبل چھوڑ دیں", "save_paper": "خالی آخری حصہ کاٹیں (مسلسل کاغذ)",
     },
 }
 LANGUAGES = [lang for lang in TEXT if lang != "en"]
@@ -235,7 +265,7 @@ def build(filter_path):
     out = [
         '*PPD-Adobe: "4.3"',
         '*FormatVersion: "4.3"',
-        '*FileVersion: "1.1"',
+        '*FileVersion: "1.2"',
         "*LanguageVersion: English",
         "*LanguageEncoding: ISOLatin1",
         '*PCFileName: "VEVY468N.PPD"',
@@ -290,6 +320,7 @@ def build(filter_path):
 
     mm = lambda values: [(str(v), same("%d mm" % v)) for v in values]
     printer_default = ("Default", tr("printer_default"))
+    yes_no = [("0", tr("no")), ("1", tr("yes"))]
     speeds = ["1.5", "2", "2.5", "3", "3.5", "4", "4.5", "5", "5.5", "6", "6.5", "7", "7.5", "8"]
 
     out += ["", "*OpenGroup: PrinterSettings/%s" % en["grp_printer"]]
@@ -301,15 +332,21 @@ def build(filter_path):
     option(out, labels, "Darkness", tr("dark"), "8", [printer_default] + [(str(v), same(str(v))) for v in range(16)])
     option(out, labels, "zePrintRate", tr("speed"), "3.5",
            [printer_default] + [(s, same("%s in/s (%d mm/s)" % (s, round(float(s) * 25.4)))) for s in speeds], code='""')
-    option(out, labels, "Tramage", tr("gray"), "Seuil", [("Seuil", tr("gray_thr")), ("Diffusion", tr("gray_dither"))])
+    option(out, labels, "Tramage", tr("gray"), "Seuil",
+           [("Seuil", tr("gray_thr")), ("Diffusion", tr("gray_dither")), ("Auto", tr("gray_auto"))])
+    option(out, labels, "PrinterCopies", tr("copies"), "0", yes_no)
     out += ["*CloseGroup: PrinterSettings", "", "*OpenGroup: PageSet/%s" % en["grp_layout"]]
     labels.append(("PageSet", tr("grp_layout"), []))
     option(out, labels, "AdjustHoriaontal", tr("h_off"), "0", mm(range(-20, 21)), order=130)
     option(out, labels, "AdjustVertical", tr("v_off"), "0", mm(range(-20, 21)), order=130)
     option(out, labels, "Rotate", tr("rot"), "0",
            [("0", tr("rot_none")), ("1", tr("rot_180")), ("2", tr("rot_cw")), ("3", tr("rot_ccw"))], order=160)
-    option(out, labels, "AutoDotted", tr("dotted"), "0", [("0", tr("no")), ("1", tr("yes"))], order=160)
-    out += ["*CloseGroup: PageSet", "", "*DefaultFont: Courier", '*Font Courier: Standard "(1.05)" Standard ROM', ""]
+    option(out, labels, "AutoDotted", tr("dotted"), "0", yes_no, order=160)
+    out += ["*CloseGroup: PageSet", "", "*OpenGroup: PaperSaving/%s" % en["grp_eco"]]
+    labels.append(("PaperSaving", tr("grp_eco"), []))
+    option(out, labels, "SkipBlankLabels", tr("skip_blank"), "1", yes_no)
+    option(out, labels, "SavePaper", tr("save_paper"), "0", yes_no)
+    out += ["*CloseGroup: PaperSaving", "", "*DefaultFont: Courier", '*Font Courier: Standard "(1.05)" Standard ROM', ""]
 
     for lang in LANGUAGES:
         out += translations(lang, labels) + [""]

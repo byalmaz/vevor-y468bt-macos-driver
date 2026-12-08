@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>VEVOR Y468BT native driver</title>
+    <options customize="never" require-scripts="false" hostArchitectures="arm64"/>
+    <volume-check>
+        <allowed-os-versions>
+            <os-version min="11.0"/>
+        </allowed-os-versions>
+    </volume-check>
+    <welcome file="welcome.txt"/>
+    <choices-outline>
+        <line choice="driver"/>
+    </choices-outline>
+    <choice id="driver" title="VEVOR Y468BT native driver">
+        <pkg-ref id="com.github.byalmaz.vevor-y468bt-driver"/>
+    </choice>
+    <pkg-ref id="com.github.byalmaz.vevor-y468bt-driver" version="@VERSION@" onConclusion="none">driver.pkg</pkg-ref>
+</installer-gui-script>

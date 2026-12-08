@@ -2,9 +2,13 @@
  * rastertovevor — filtre CUPS natif pour l'imprimante d'étiquettes VEVOR Y468BT.
  *
  * Convertit le raster CUPS (8 bits, niveaux de gris, 300 dpi) en commandes TSPL.
- * Par défaut, la sortie est identique octet pour octet à celle du pilote
- * constructeur ; l'option "Tramage" ajoute une diffusion d'erreur pour les
- * images en niveaux de gris.
+ * Pour une page non vide et avec les réglages par défaut, la sortie est identique
+ * octet pour octet à celle du pilote constructeur. En plus de celui-ci :
+ *   - tramage des images en niveaux de gris (option "Tramage") ;
+ *   - les étiquettes vides ne sont pas imprimées (option "SkipBlankLabels") ;
+ *   - sur papier continu, la fin vide de la page peut être coupée (option "SavePaper") ;
+ *   - les étiquettes identiques qui se suivent peuvent être envoyées une seule fois
+ *     et répétées par l'imprimante (option "PrinterCopies").
  *
  * Usage (appelé par CUPS) : rastertovevor job user title copies options [file]
  */
@@ -26,7 +30,17 @@
 #define BLACK_MAX       200     /* gris <= 200 : point noir ; au-delà : blanc */
 #define MAX_PIXELS      (256u * 1024u * 1024u)
 
+/* Tramage automatique : seules les zones de gris assez larges sont tramées. */
+#define TONE_MIN        64      /* en dessous : noir franc */
+#define TONE_MAX        223     /* au-dessus : blanc franc */
+#define TONE_RADIUS     4       /* une zone de gris doit faire au moins 9 points de large */
+
+/* Économie de papier continu : on garde 3 mm après la dernière ligne imprimée, et au moins 10 mm. */
+#define TRIM_MARGIN     (3 * DOTS_PER_MM)
+#define TRIM_MIN_HEIGHT (10 * DOTS_PER_MM)
+
 typedef enum { TRACK_GAP, TRACK_BLINE, TRACK_CONTINUOUS } tracking_t;
+typedef enum { HALFTONE_THRESHOLD, HALFTONE_DIFFUSION, HALFTONE_AUTO } halftone_t;
 
 typedef struct
 {
@@ -38,8 +52,27 @@ typedef struct
   int        ref_x, ref_y;      /* mm */
   int        rotate;            /* 0 = droit, 1 = 180°, 2 = 90° horaire, 3 = 90° anti-horaire */
   int        auto_dotted;
-  int        dither;
+  halftone_t halftone;
+  int        skip_blank;        /* ne pas imprimer les étiquettes vides */
+  int        save_paper;        /* papier continu : couper la fin vide */
+  int        printer_copies;    /* étiquettes identiques consécutives : PRINT 1,n */
 } settings_t;
+
+/* Étiquette prête à être envoyée. */
+typedef struct
+{
+  unsigned char *bitmap;
+  unsigned      width, height, bytes;
+  unsigned      copies;
+} label_t;
+
+/* Réglages de la tâche : choix du PPD et options reçues de CUPS. */
+typedef struct
+{
+  ppd_file_t    *ppd;
+  int           num_options;
+  cups_option_t *options;
+} job_t;
 
 static volatile sig_atomic_t canceled = 0;
 
@@ -51,26 +84,30 @@ cancel_job(int sig)
 }
 
 static const char *
-marked_choice(ppd_file_t *ppd, const char *keyword)
+marked_choice(const job_t *job, const char *keyword)
 {
-  ppd_choice_t *choice = ppd ? ppdFindMarkedChoice(ppd, keyword) : NULL;
+  ppd_choice_t *choice = job->ppd ? ppdFindMarkedChoice(job->ppd, keyword) : NULL;
 
-  return (choice ? choice->choice : NULL);
+  if (choice)
+    return (choice->choice);
+
+  /* Option absente du PPD (PPD d'une version précédente, par exemple) : valeur reçue avec la tâche. */
+  return (cupsGetOption(keyword, job->num_options, job->options));
 }
 
 static int
-int_choice(ppd_file_t *ppd, const char *keyword, int fallback)
+int_choice(const job_t *job, const char *keyword, int fallback)
 {
-  const char *value = marked_choice(ppd, keyword);
+  const char *value = marked_choice(job, keyword);
 
   return (value ? atoi(value) : fallback);
 }
 
 /* Copie un choix numérique ("8", "3.5") ; "Default" ou toute autre valeur donne une chaîne vide. */
 static void
-numeric_choice(ppd_file_t *ppd, const char *keyword, const char *fallback, char *buf, size_t bufsize)
+numeric_choice(const job_t *job, const char *keyword, const char *fallback, char *buf, size_t bufsize)
 {
-  const char *value = marked_choice(ppd, keyword);
+  const char *value = marked_choice(job, keyword);
 
   if (!value)
     value = fallback;
@@ -82,13 +119,13 @@ numeric_choice(ppd_file_t *ppd, const char *keyword, const char *fallback, char 
 }
 
 static void
-load_settings(ppd_file_t *ppd, settings_t *s)
+load_settings(const job_t *job, settings_t *s)
 {
   const char *value;
 
   memset(s, 0, sizeof(*s));
 
-  value = marked_choice(ppd, "zeMediaTracking");
+  value = marked_choice(job, "zeMediaTracking");
   if (value && !strcmp(value, "Continuous"))
     s->tracking = TRACK_CONTINUOUS;
   else if (value && !strcmp(value, "BLine"))
@@ -96,25 +133,114 @@ load_settings(ppd_file_t *ppd, settings_t *s)
   else
     s->tracking = TRACK_GAP;
 
-  s->gap_height  = int_choice(ppd, "GapOrMarkHeight", 3);
-  s->gap_offset  = int_choice(ppd, "GapOrMarkOffset", 0);
-  s->ref_x       = int_choice(ppd, "AdjustHoriaontal", 0);
-  s->ref_y       = int_choice(ppd, "AdjustVertical", 0);
-  s->rotate      = int_choice(ppd, "Rotate", 0) & 3;
-  s->auto_dotted = int_choice(ppd, "AutoDotted", 0) != 0;
+  s->gap_height  = int_choice(job, "GapOrMarkHeight", 3);
+  s->gap_offset  = int_choice(job, "GapOrMarkOffset", 0);
+  s->ref_x       = int_choice(job, "AdjustHoriaontal", 0);
+  s->ref_y       = int_choice(job, "AdjustVertical", 0);
+  s->rotate      = int_choice(job, "Rotate", 0) & 3;
+  s->auto_dotted = int_choice(job, "AutoDotted", 0) != 0;
 
-  numeric_choice(ppd, "Darkness", "8", s->density, sizeof(s->density));
-  numeric_choice(ppd, "zePrintRate", "3.5", s->speed, sizeof(s->speed));
+  numeric_choice(job, "Darkness", "8", s->density, sizeof(s->density));
+  numeric_choice(job, "zePrintRate", "3.5", s->speed, sizeof(s->speed));
   if (!strcmp(s->speed, "1"))
     strlcpy(s->speed, "2", sizeof(s->speed));     /* le pilote constructeur envoie 2 pour le choix "1" */
 
-  value     = marked_choice(ppd, "Tramage");
-  s->dither = value && !strcmp(value, "Diffusion");
+  value = marked_choice(job, "Tramage");
+  if (value && !strcmp(value, "Diffusion"))
+    s->halftone = HALFTONE_DIFFUSION;
+  else if (value && !strcmp(value, "Auto"))
+    s->halftone = HALFTONE_AUTO;
+  else
+    s->halftone = HALFTONE_THRESHOLD;
+
+  s->skip_blank     = int_choice(job, "SkipBlankLabels", 1) != 0;
+  s->save_paper     = int_choice(job, "SavePaper", 0) != 0;
+  s->printer_copies = int_choice(job, "PrinterCopies", 0) != 0;
 }
 
-/* Diffusion d'erreur de Floyd-Steinberg, sur place ; laisse 0 (noir) ou 255 (blanc). */
+/*
+ * Érosion binaire par un carré de (2 * radius + 1) points de côté, sur place.
+ * Hors de l'image, tout est considéré à 1. run doit contenir max(width, height) entiers.
+ */
+static void
+erode(unsigned char *mask, unsigned width, unsigned height, unsigned radius, unsigned *run)
+{
+  unsigned x, y, first, last;
+
+  for (y = 0; y < height; y ++)
+  {
+    unsigned char *row = mask + (size_t)y * width;
+
+    for (x = 0; x < width; x ++)
+      run[x] = row[x] ? (x ? run[x - 1] : 0) + 1 : 0;
+
+    for (x = 0; x < width; x ++)
+    {
+      first  = x > radius ? x - radius : 0;
+      last   = x + radius < width ? x + radius : width - 1;
+      row[x] = run[last] >= last - first + 1;
+    }
+  }
+
+  for (x = 0; x < width; x ++)
+  {
+    unsigned char *column = mask + x;
+
+    for (y = 0; y < height; y ++)
+      run[y] = column[(size_t)y * width] ? (y ? run[y - 1] : 0) + 1 : 0;
+
+    for (y = 0; y < height; y ++)
+    {
+      first = y > radius ? y - radius : 0;
+      last  = y + radius < height ? y + radius : height - 1;
+      column[(size_t)y * width] = run[last] >= last - first + 1;
+    }
+  }
+}
+
+/*
+ * Repère les zones de gris à tramer : les points ni presque noirs ni presque blancs qui
+ * appartiennent à une zone d'au moins 9 points de large (ouverture morphologique).
+ * Les contours lissés du texte et des codes-barres, trop fins, n'en font donc pas partie.
+ */
+static unsigned char *
+tone_mask(const unsigned char *pixels, unsigned width, unsigned height)
+{
+  size_t        i, count = (size_t)width * height;
+  unsigned char *mask = malloc(count);
+  unsigned      *run = malloc((width > height ? width : height) * sizeof(unsigned));
+
+  if (!mask || !run)
+  {
+    free(mask);
+    free(run);
+    return (NULL);
+  }
+
+  for (i = 0; i < count; i ++)
+    mask[i] = pixels[i] >= TONE_MIN && pixels[i] <= TONE_MAX;
+
+  erode(mask, width, height, TONE_RADIUS, run);
+
+  /* Dilatation = érosion du complément. */
+  for (i = 0; i < count; i ++)
+    mask[i] = !mask[i];
+
+  erode(mask, width, height, TONE_RADIUS, run);
+
+  for (i = 0; i < count; i ++)
+    mask[i] = !mask[i];
+
+  free(run);
+  return (mask);
+}
+
+/*
+ * Diffusion d'erreur de Floyd-Steinberg, sur place ; laisse 0 (noir) ou 255 (blanc).
+ * Avec un masque, seuls les points du masque sont tramés : les autres gardent le seuil habituel.
+ */
 static int
-dither_page(unsigned char *pixels, unsigned width, unsigned height)
+dither_page(unsigned char *pixels, unsigned width, unsigned height, const unsigned char *mask)
 {
   int      *errors = calloc((size_t)width + 2, 2 * sizeof(int));
   int      *cur, *next, *swap;
@@ -134,9 +260,17 @@ dither_page(unsigned char *pixels, unsigned width, unsigned height)
 
     for (x = 0; x < width; x ++)
     {
-      int value = row[x] + cur[x + 1] / 16;
-      int out   = value > 127 ? 255 : 0;
-      int err   = value - out;
+      int value, out, err;
+
+      if (mask && !mask[(size_t)y * width + x])
+      {
+        row[x] = row[x] <= BLACK_MAX ? 0 : 255;
+        continue;
+      }
+
+      value = row[x] + cur[x + 1] / 16;
+      out   = value > 127 ? 255 : 0;
+      err   = value - out;
 
       row[x]       = (unsigned char)out;
       cur[x + 2]  += err * 7;
@@ -200,9 +334,39 @@ make_bitmap(const unsigned char *pixels, unsigned width, unsigned height, int ro
 }
 
 static int
-write_label(const settings_t *s, const unsigned char *bitmap, unsigned width, unsigned height, unsigned bytes)
+is_blank(const unsigned char *data, size_t size)
+{
+  size_t i;
+
+  for (i = 0; i < size; i ++)
+    if (data[i] != 0xff)
+      return (0);
+
+  return (1);
+}
+
+/* Hauteur à imprimer une fois la fin vide retirée (papier continu). */
+static unsigned
+trimmed_height(const unsigned char *bitmap, unsigned bytes, unsigned height)
+{
+  unsigned rows = height;
+
+  while (rows > 0 && is_blank(bitmap + (size_t)(rows - 1) * bytes, bytes))
+    rows --;
+
+  rows += TRIM_MARGIN;
+  if (rows < TRIM_MIN_HEIGHT)
+    rows = TRIM_MIN_HEIGHT;
+
+  return (rows < height ? rows : height);
+}
+
+static int
+write_label(const settings_t *s, const label_t *label)
 {
   static const unsigned char wakeup[WAKEUP_BYTES] = { 0 };
+  const unsigned char        *bitmap = label->bitmap;
+  unsigned                   width = label->width, height = label->height, bytes = label->bytes;
 
   fwrite(wakeup, 1, sizeof(wakeup), stdout);
 
@@ -226,9 +390,31 @@ write_label(const settings_t *s, const unsigned char *bitmap, unsigned width, un
 
   printf("BITMAP 0,0,%u,%u,1,", bytes, height);
   fwrite(bitmap, 1, (size_t)bytes * height, stdout);
-  fputs("\nPRINT 1,1\r\n", stdout);
+  printf("\nPRINT 1,%u\r\n", label->copies);
 
   return (fflush(stdout) || ferror(stdout) ? -1 : 0);
+}
+
+/* Envoie l'étiquette en attente, s'il y en a une, puis la libère. */
+static int
+flush_label(const settings_t *s, label_t *label)
+{
+  int result = 0;
+
+  if (label->bitmap)
+  {
+    if (label->copies > 1)
+      fprintf(stderr, "DEBUG: Étiquette envoyée une fois, répétée %u fois par l'imprimante.\n", label->copies);
+
+    result = write_label(s, label);
+    free(label->bitmap);
+    label->bitmap = NULL;
+
+    if (result)
+      fputs("ERROR: Envoi des données à l'imprimante impossible.\n", stderr);
+  }
+
+  return (result);
 }
 
 int
@@ -237,10 +423,9 @@ main(int argc, char *argv[])
   int                 fd = 0;
   cups_raster_t       *ras;
   cups_page_header2_t header;
-  ppd_file_t          *ppd;
-  cups_option_t       *options = NULL;
-  int                 num_options;
+  job_t               job = { NULL, 0, NULL };
   settings_t          settings;
+  label_t             pending = { NULL, 0, 0, 0, 0 };
   struct sigaction    action;
   int                 page = 0;
   int                 status = 0;
@@ -264,17 +449,18 @@ main(int argc, char *argv[])
   sigaction(SIGTERM, &action, NULL);
   signal(SIGPIPE, SIG_IGN);
 
-  if ((ppd = ppdOpenFile(getenv("PPD"))) != NULL)
+  job.num_options = cupsParseOptions(argv[5], 0, &job.options);
+
+  if ((job.ppd = ppdOpenFile(getenv("PPD"))) != NULL)
   {
-    ppdMarkDefaults(ppd);
-    num_options = cupsParseOptions(argv[5], 0, &options);
-    cupsMarkOptions(ppd, num_options, options);
-    cupsFreeOptions(num_options, options);
+    ppdMarkDefaults(job.ppd);
+    cupsMarkOptions(job.ppd, job.num_options, job.options);
   }
   else
     fputs("DEBUG: Fichier PPD introuvable, réglages par défaut utilisés.\n", stderr);
 
-  load_settings(ppd, &settings);
+  load_settings(&job, &settings);
+  cupsFreeOptions(job.num_options, job.options);
 
   if ((ras = cupsRasterOpen(fd, CUPS_RASTER_READ)) == NULL)
   {
@@ -285,13 +471,12 @@ main(int argc, char *argv[])
   while (!canceled && cupsRasterReadHeader2(ras, &header))
   {
     unsigned      width = header.cupsWidth, height = header.cupsHeight;
-    unsigned      y, bm_width, bm_height, bm_bytes;
-    unsigned char *pixels, *bitmap;
-    int           inverted;
+    unsigned      y;
+    unsigned char *pixels;
+    label_t       label;
+    int           inverted, dithered = 0;
 
     page ++;
-    fprintf(stderr, "PAGE: %d 1\n", page);
-    fprintf(stderr, "INFO: Impression de l'étiquette %d.\n", page);
     fprintf(stderr, "DEBUG: %ux%u points, %u bits/pixel, espace couleur %d\n", width, height,
             header.cupsBitsPerPixel, (int)header.cupsColorSpace);
 
@@ -344,37 +529,79 @@ main(int argc, char *argv[])
         pixels[i] = (unsigned char)~pixels[i];
     }
 
-    if (settings.dither && dither_page(pixels, width, height))
-      fputs("DEBUG: Tramage ignoré (mémoire insuffisante).\n", stderr);
+    if (settings.halftone != HALFTONE_THRESHOLD)
+    {
+      unsigned char *mask = settings.halftone == HALFTONE_AUTO ? tone_mask(pixels, width, height) : NULL;
 
-    bitmap = make_bitmap(pixels, width, height, settings.rotate, settings.dither ? 127 : BLACK_MAX,
-                         &bm_width, &bm_height, &bm_bytes);
+      if ((settings.halftone == HALFTONE_AUTO && !mask) || dither_page(pixels, width, height, mask))
+        fputs("DEBUG: Tramage ignoré (mémoire insuffisante).\n", stderr);
+      else
+        dithered = 1;
+
+      free(mask);
+    }
+
+    label.copies = 1;
+    label.bitmap = make_bitmap(pixels, width, height, settings.rotate, dithered ? 127 : BLACK_MAX,
+                               &label.width, &label.height, &label.bytes);
     free(pixels);
 
-    if (!bitmap)
+    if (!label.bitmap)
     {
       fputs("ERROR: Mémoire insuffisante.\n", stderr);
       status = 1;
       break;
     }
 
-    if (write_label(&settings, bitmap, bm_width, bm_height, bm_bytes))
+    if (settings.skip_blank && is_blank(label.bitmap, (size_t)label.bytes * label.height))
     {
-      fputs("ERROR: Envoi des données à l'imprimante impossible.\n", stderr);
-      status = 1;
+      fprintf(stderr, "INFO: Page %d vide : aucune étiquette imprimée.\n", page);
+      free(label.bitmap);
+      continue;
     }
 
-    free(bitmap);
+    fprintf(stderr, "PAGE: %d 1\n", page);
+    fprintf(stderr, "INFO: Impression de l'étiquette %d.\n", page);
 
-    if (status)
+    if (settings.save_paper && settings.tracking == TRACK_CONTINUOUS)
+      label.height = trimmed_height(label.bitmap, label.bytes, label.height);
+
+    /* Même étiquette que la précédente : l'imprimante la répétera, inutile de la renvoyer. */
+    if (settings.printer_copies && pending.bitmap && pending.width == label.width &&
+        pending.height == label.height &&
+        !memcmp(pending.bitmap, label.bitmap, (size_t)label.bytes * label.height))
+    {
+      pending.copies ++;
+      free(label.bitmap);
+      continue;
+    }
+
+    if (flush_label(&settings, &pending))
+    {
+      free(label.bitmap);
+      status = 1;
       break;
+    }
+
+    pending = label;
+
+    if (!settings.printer_copies && flush_label(&settings, &pending))
+    {
+      status = 1;
+      break;
+    }
   }
+
+  if (!status && !canceled && flush_label(&settings, &pending))
+    status = 1;
+
+  free(pending.bitmap);
 
   cupsRasterClose(ras);
   if (fd)
     close(fd);
-  if (ppd)
-    ppdClose(ppd);
+  if (job.ppd)
+    ppdClose(job.ppd);
 
   if (!status && !page)
   {

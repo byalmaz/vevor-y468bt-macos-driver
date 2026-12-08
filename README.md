@@ -1,40 +1,41 @@
-# Pilote natif macOS pour VEVOR Y468BT
+# Native macOS driver for the VEVOR Y468BT label printer
 
-Pilote d'impression CUPS pour l'imprimante d'étiquettes thermique **VEVOR Y468BT** (300 dpi, USB),
-compilé pour **Apple Silicon** : il fonctionne sans Rosetta.
+A CUPS printer driver for the **VEVOR Y468BT** thermal label printer (300 dpi, USB), built for
+**Apple Silicon**. It runs without Rosetta.
 
-Projet indépendant, non affilié à VEVOR.
+This is an independent project, not affiliated with VEVOR.
 
-## Pourquoi
+[Version française](README.fr.md)
 
-Le pilote macOS fourni par VEVOR (v1.0.4) est un binaire Intel uniquement : sur un Mac Apple Silicon
-il dépend de Rosetta. Il installe aussi un programme d'arrière-plan qui se relance en permanence.
+## Why
 
-Ce pilote :
+The macOS driver shipped by VEVOR (v1.0.4) is an Intel-only binary, so it needs Rosetta 2 on an
+Apple Silicon Mac. It also installs a background launch daemon that the system keeps relaunching.
 
-- envoie à l'imprimante les mêmes commandes TSPL que le pilote VEVOR, avec les réglages par défaut ;
-- ajoute une option de tramage pour les images en niveaux de gris (photos, logos) ;
-- affiche ses options en français ;
-- n'installe aucun programme d'arrière-plan.
+This driver:
 
-## Installation
+- sends the same TSPL commands to the printer as the VEVOR driver does with its default settings;
+- adds a dithering option for grayscale images (photos, gray logos);
+- installs no background process.
 
-Il faut les outils de développement Apple (`xcode-select --install`).
+## Install
+
+You need the Apple command line developer tools (`xcode-select --install`).
 
 ```bash
 make
 sudo bash dist/install.sh
 ```
 
-L'imprimante `VEVOR_Y468BT` est créée, ou basculée sur ce pilote si elle existait déjà.
+This creates the `VEVOR_Y468BT` printer, or switches it to this driver if it already exists.
 
-Pour retirer en plus le pilote Intel de VEVOR :
+To also remove the VEVOR Intel driver:
 
 ```bash
 sudo bash dist/supprimer-pilote-intel.sh
 ```
 
-Désinstallation :
+To uninstall:
 
 ```bash
 sudo bash dist/uninstall.sh
@@ -42,41 +43,42 @@ sudo bash dist/uninstall.sh
 
 ## Options
 
-| Option | Valeurs | Défaut |
+| Option | Values | Default |
 |---|---|---|
-| Format d'étiquette | 46 formats, de 1,25 x 0,25 po à 4 x 13 po, et format personnalisé | 4 x 6 po (100 x 150 mm) |
-| Type de support | espace, marque noire, continu | espace |
-| Noirceur | 0 à 15 | 8 |
-| Vitesse | 1,5 à 8 po/s | 3,5 po/s |
-| Images en niveaux de gris | noir et blanc net, tramage | noir et blanc net |
+| Label size | 46 sizes from 1.25 x 0.25 in to 4 x 13 in, plus custom sizes | 4 x 6 in (100 x 150 mm) |
+| Media type | gap, black mark, continuous | gap |
+| Darkness | 0 to 15 | 8 |
+| Speed | 1.5 to 8 in/s | 3.5 in/s |
+| Grayscale images | sharp black and white, dithering | sharp black and white |
 | Rotation | 0°, 90°, 180°, 270° | 0° |
-| Décalage horizontal / vertical | -20 à +20 mm | 0 |
+| Horizontal / vertical offset | -20 to +20 mm | 0 |
 
-Les noms d'options sont ceux du pilote VEVOR, donc les commandes `lp -o ...` existantes continuent de fonctionner.
+Option keywords are the same as in the VEVOR driver, so existing `lp -o ...` commands keep working.
 
-## Fonctionnement
+## How it works
 
-`src/rastertovevor.c` est un filtre CUPS : il lit le raster 8 bits produit par macOS, le convertit en
-image 1 bit et l'envoie avec les commandes TSPL `SIZE`, `GAP`, `DENSITY`, `SPEED`, `BITMAP`, `PRINT`.
-`tools/make_ppd.py` génère le fichier PPD qui décrit l'imprimante et ses options.
+`src/rastertovevor.c` is a CUPS filter. It reads the 8-bit raster produced by macOS, converts it to
+a 1-bit image and sends it with the TSPL commands `SIZE`, `GAP`, `DENSITY`, `SPEED`, `BITMAP` and
+`PRINT`. `tools/make_ppd.py` generates the PPD file that describes the printer and its options.
 
 ## Tests
 
-Les tests comparent la sortie de ce pilote à celle du pilote VEVOR, octet pour octet. Ils demandent
-donc que le pilote VEVOR soit installé.
+The tests compare this driver's output with the VEVOR driver's output, byte for byte, so they need
+the VEVOR driver to be installed.
 
 ```bash
-test/regen.sh                # enregistre les cas de référence avec le pilote VEVOR
-test/compare.sh              # les compare à la sortie de ce pilote
-test/pipeline.sh             # chaîne complète PDF -> CUPS -> pilote
-cd test && python3 fuzz.py   # options et images aléatoires
+test/regen.sh                # record reference cases with the VEVOR driver
+test/compare.sh              # compare them with this driver's output
+test/pipeline.sh             # full chain: PDF -> CUPS -> driver
+cd test && python3 fuzz.py   # random options and images
 ```
 
-## Limites
+## Limitations
 
-- L'imprimante ne répond à aucune demande d'état par USB : le pilote ne peut pas signaler une fin de
-  rouleau ou un capot ouvert.
-- Aucune commande ne permet d'éteindre l'imprimante ou son voyant : il faut couper son alimentation.
-- Seul le modèle Y468BT en USB a été testé.
+- Option labels in the print dialog, script messages and code comments are in French.
+- The printer does not answer any status query over USB, so the driver cannot report an empty roll
+  or an open cover.
+- There is no command to switch off the printer or its LED. You have to cut its power.
+- Only the Y468BT over USB has been tested, on macOS 27 with Apple Silicon.
 
-`tools/usbprobe.c` permet d'envoyer des commandes brutes à l'imprimante pour expérimenter.
+`tools/usbprobe.c` sends raw commands to the printer, for experimenting.

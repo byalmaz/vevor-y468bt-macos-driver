@@ -1,0 +1,10 @@
+build/
+dist/rastertovevor
+dist/VEVOR-Y468BT-natif.ppd
+test/*.ras
+test/*.orig
+test/*.new
+test/*.newlog
+test/*.png
+test/fuzz/
+.DS_Store

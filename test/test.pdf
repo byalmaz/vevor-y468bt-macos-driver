@@ -1,0 +1,70 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 288 432] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 865 >>
+stream
+
+4 w 10 10 268 412 re S
+BT /F1 28 Tf 24 380 Td (TEST PILOTE) Tj ET
+BT /F1 14 Tf 24 352 Td (VEVOR Y468BT - natif Apple Silicon) Tj ET
+24 200 4 120 re f
+30 200 6 120 re f
+38 200 4 120 re f
+50 200 2 120 re f
+54 200 6 120 re f
+64 200 2 120 re f
+70 200 6 120 re f
+78 200 8 120 re f
+90 200 2 120 re f
+98 200 2 120 re f
+104 200 4 120 re f
+110 200 8 120 re f
+120 200 6 120 re f
+130 200 2 120 re f
+138 200 2 120 re f
+144 200 8 120 re f
+154 200 2 120 re f
+162 200 4 120 re f
+168 200 4 120 re f
+178 200 2 120 re f
+188 200 4 120 re f
+194 200 6 120 re f
+202 200 4 120 re f
+210 200 2 120 re f
+220 200 2 120 re f
+0.000 g 24 100 30 60 re f
+0.143 g 54 100 30 60 re f
+0.286 g 84 100 30 60 re f
+0.429 g 114 100 30 60 re f
+0.571 g 144 100 30 60 re f
+0.714 g 174 100 30 60 re f
+0.857 g 204 100 30 60 re f
+1.000 g 234 100 30 60 re f
+0 g BT /F1 10 Tf 24 80 Td (Gris: noir -> blanc) Tj ET
+
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001157 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1232
+%%EOF

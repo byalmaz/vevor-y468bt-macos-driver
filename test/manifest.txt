@@ -1,0 +1,46 @@
+def|test.pdf|1|
+dark12|test.pdf|1|Darkness=12
+darkdef|test.pdf|1|Darkness=Default
+speed5|test.pdf|1|zePrintRate=5
+speeddef|test.pdf|1|zePrintRate=Default
+cont|test.pdf|1|zeMediaTracking=Continuous
+bline|test.pdf|1|zeMediaTracking=BLine
+gap5o2|test.pdf|1|GapOrMarkHeight=5 GapOrMarkOffset=2
+bline5o2|test.pdf|1|zeMediaTracking=BLine GapOrMarkHeight=5 GapOrMarkOffset=2
+direct|test.pdf|1|MediaMethod=Direct
+dotted|test.pdf|1|AutoDotted=1
+h5|test.pdf|1|AdjustHoriaontal=5
+hm5|test.pdf|1|AdjustHoriaontal=-5
+v7|test.pdf|1|AdjustVertical=7
+vm7|test.pdf|1|AdjustVertical=-7
+rot1|test.pdf|1|Rotate=1
+rot2|test.pdf|1|Rotate=2
+rot3|test.pdf|1|Rotate=3
+copies3|test.pdf|3|
+gray|gray.pdf|1|
+grot1|gray.pdf|1|Rotate=1
+grot2|gray.pdf|1|Rotate=2
+grot3|gray.pdf|1|Rotate=3
+prot1|gray.pdf|1|PageSize=w283h340 Rotate=1
+prot2|gray.pdf|1|PageSize=w283h340 Rotate=2
+prot3|gray.pdf|1|PageSize=w283h340 Rotate=3
+ps_w283h340|gray.pdf|1|PageSize=w283h340
+ps_w283h481|gray.pdf|1|PageSize=w283h481
+ps_w90h18|gray.pdf|1|PageSize=w90h18
+ps_w108h72|gray.pdf|1|PageSize=w108h72
+ps_w144h26|gray.pdf|1|PageSize=w144h26
+ps_w171h396|gray.pdf|1|PageSize=w171h396
+ps_w234h419|gray.pdf|1|PageSize=w234h419
+ps_w234h563|gray.pdf|1|PageSize=w234h563
+ps_w252h72|gray.pdf|1|PageSize=w252h72
+ps_w288h936|gray.pdf|1|PageSize=w288h936
+ps_Custom_200x300|gray.pdf|1|PageSize=Custom.200x300
+ps_Custom_151x227|gray.pdf|1|PageSize=Custom.151x227
+ps_Custom_294x1000|gray.pdf|1|PageSize=Custom.294x1000
+syn_636|synth:636x100|1|
+syn_612|synth:612x60|1|
+syn_copies3|synth:400x120:300:3|1|
+syn_203|synth:812x1218:203|1|
+syn_1x1|synth:1x1|1|
+syn_13x25|synth:13x25|1|
+two|two.pdf|1|

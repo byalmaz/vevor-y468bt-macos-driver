@@ -6,7 +6,7 @@ réécriture indépendante du traitement en Python.
 
 usage : features.py [filtre] [fichier PPD]
 """
-import os, random, struct, subprocess, sys, tempfile
+import os, random, shutil, struct, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILTER = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "build", "rastertovevor")
@@ -134,6 +134,90 @@ def text_image(width, height):
     return px
 
 
+def make_pdf(path, pages):
+    """pages : liste de (largeur, hauteur, contenu, rotation) en points."""
+    objs, kids = [b"<< /Type /Catalog /Pages 2 0 R >>", None], []
+    for width, height, content, rotation in pages:
+        n = len(objs) + 1; kids.append(n)
+        objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] /Rotate %d /Contents %d 0 R >>" % (width, height, rotation, n + 1))
+        objs.append(b"<< /Length %d >>\nstream\n" % len(content) + content.encode() + b"\nendstream")
+    objs[1] = b"<< /Type /Pages /Kids [%s] /Count %d >>" % (b" ".join(b"%d 0 R" % k for k in kids), len(kids))
+    out, offsets = b"%PDF-1.4\n", []
+    for i, o in enumerate(objs):
+        offsets.append(len(out)); out += b"%d 0 obj\n" % (i + 1) + o + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1) + b"".join(b"%010d 00000 n \n" % o for o in offsets)
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+    open(path, "wb").write(out)
+
+
+def label_art(x, y, scale, width=280, height=424):
+    """Une étiquette : cadre, barres, bandeau noir."""
+    c = "q %.3f 0 0 %.3f %.3f %.3f cm 0 g 3 w 2 2 %d %d re S " % (scale, scale, x, y, width, height)
+    for i in range(28): c += "%d %d %d 110 re f " % (16 + i * 8, height // 2 - 40, 2 + i % 3)
+    return c + "16 30 %d 36 re f Q" % (width - 40)
+
+
+def printed_box(data):
+    """Pour chaque étiquette de la sortie TSPL : (largeur, hauteur) du contenu imprimé, en mm."""
+    boxes = []
+    for label in parse(data):
+        rb, rows, bm = label["row_bytes"], label["rows"], label["bitmap"]
+        ys = [y for y in range(rows) if any(b != 0xff for b in bm[y * rb:(y + 1) * rb])]
+        xs = [x for x in range(rb * 8) if any(not (bm[y * rb + x // 8] >> (7 - x % 8)) & 1 for y in ys[::2])]
+        boxes.append(((xs[-1] - xs[0] + 1) / 11.81, (ys[-1] - ys[0] + 1) / 11.81) if ys else (0, 0))
+    return boxes
+
+
+def prefilter_checks():
+    """Pages plus grandes que l'étiquette (préfiltre pdftolabel), à travers toute la chaîne CUPS."""
+    prefilter = os.path.join(os.path.dirname(os.path.abspath(FILTER)), "pdftolabel")
+    if not os.path.exists(prefilter) or not shutil.which("cupsfilter"):
+        check("préfiltre pdftolabel présent", False, "(introuvable : %s)" % prefilter)
+        return
+    # CUPS refuse les chemins de filtre qui contiennent des espaces : copie dans un dossier temporaire.
+    with tempfile.TemporaryDirectory() as tmp:
+        for f in (FILTER, prefilter):
+            shutil.copy(f, tmp)
+        ppd = os.path.join(tmp, "test.ppd")
+        subprocess.run([sys.executable, os.path.join(HERE, "..", "tools", "make_ppd.py"), os.path.join(tmp, os.path.basename(FILTER)), ppd], check=True)
+        def pdf(name, pages):
+            path = os.path.join(tmp, name); make_pdf(path, pages); return path
+        def prefilter_run(path, options=""):
+            return subprocess.run([os.path.join(tmp, "pdftolabel"), "1", "u", "t", "1", options, path], env=dict(os.environ, PPD=ppd), capture_output=True)
+        def chain(path, *options):
+            args = []
+            for o in options: args += ["-o", o]
+            r = subprocess.run(["cupsfilter", "-e", "-p", ppd, "-m", "printer/foo"] + args + [path], capture_output=True)
+            assert r.returncode == 0, r.stderr.decode(errors="replace")
+            return printed_box(r.stdout)
+
+        label = pdf("label.pdf", [(288, 432, label_art(0, 0, 1.0), 0)])
+        s = min(595 / 288, 842 / 432)
+        preview = pdf("preview.pdf", [(595, 842, label_art((595 - 288 * s) / 2, (842 - 432 * s) / 2, s), 0)])
+        carrier = pdf("carrier.pdf", [(595, 842, label_art(30, 382, 1.0), 0)])
+        landscape = pdf("landscape.pdf", [(595, 842, label_art(40, 300, 1.0, 424, 280), 0)])
+        blank = pdf("blank.pdf", [(595, 842, "", 0)])
+        junk = os.path.join(tmp, "junk.pdf"); open(junk, "wb").write(b"pas un PDF" * 50)
+
+        r = prefilter_run(label)
+        check("préfiltre : page au format transmise telle quelle", r.returncode == 0 and r.stdout == open(label, "rb").read())
+        r = prefilter_run(preview, "FitOversize=Crop")
+        check("préfiltre : Rogner transmet tel quel", r.returncode == 0 and r.stdout == open(preview, "rb").read())
+        r = prefilter_run(junk)
+        check("préfiltre : document illisible transmis tel quel", r.returncode == 0 and r.stdout == open(junk, "rb").read())
+        box = chain(preview, "media=iso_a4_210x297mm")
+        check("A4 d'Aperçu : étiquette pleine taille", len(box) == 1 and box[0][0] > 95 and box[0][1] > 145, str(box))
+        box = chain(preview, "media=iso_a4_210x297mm", "FitOversize=Crop")
+        check("A4 d'Aperçu, Rogner : rogné comme avant", len(box) == 1 and box[0][0] < 95, str(box))
+        box = chain(carrier)
+        check("étiquette en haut d'un A4 : extraite", len(box) == 1 and box[0][0] > 92 and box[0][1] > 140, str(box))
+        box = chain(landscape)
+        check("étiquette paysage sur A4 : tournée", len(box) == 1 and box[0][1] > box[0][0] > 92, str(box))
+        box = chain(blank)
+        check("A4 vide : aucune étiquette", box == [], str(box))
+
+
 failures = []
 def check(name, condition, detail=""):
     print("%-58s %s" % (name, "ok" if condition else "ÉCHEC " + detail))
@@ -210,6 +294,8 @@ def main():
         check("copies : une page vide ignorée ne sépare pas", [l["copies"] for l in merged] == [2])
         merged, log = run(ppd, [a, [255] * (width * height), a], width, height, "PrinterCopies=1 SkipBlankLabels=0")
         check("copies : une page vide imprimée sépare", [l["copies"] for l in merged] == [1, 1, 1])
+
+    prefilter_checks()
 
     print("\n%s" % ("Tout est conforme." if not failures else "%d échec(s) : %s" % (len(failures), ", ".join(failures))))
     sys.exit(1 if failures else 0)

@@ -15,7 +15,9 @@ il dépend de Rosetta. Il installe aussi un programme d'arrière-plan qui se rel
 Ce pilote :
 
 - imprime les mêmes étiquettes : avec les réglages par défaut, il envoie à l'imprimante exactement
-  les mêmes octets que le pilote VEVOR pour chaque page non vide ;
+  les mêmes octets que le pilote VEVOR pour chaque page non vide qui tient sur l'étiquette ;
+- ajuste à l'étiquette les pages plus grandes qu'elle au lieu d'en imprimer seulement un coin, ce
+  qui arrive quand la fenêtre d'impression de macOS garde le format A4 ou Letter d'une autre imprimante ;
 - ne fait pas sortir d'étiquette vide pour une page blanche ;
 - peut tramer les images en niveaux de gris, avec un mode automatique qui ne touche ni au texte ni
   aux codes-barres ;
@@ -69,6 +71,7 @@ sudo bash /Library/Printers/VevorY468Natif/uninstall.sh
 | Rotation | 0°, 90°, 180°, 270° | 0° |
 | Décalage horizontal / vertical | -20 à +20 mm | 0 |
 | Ne pas imprimer les étiquettes vides | non, oui | oui |
+| Pages plus grandes que l'étiquette | ajuster à l'étiquette, rogner | ajuster à l'étiquette |
 | Couper la fin vide (papier continu) | non, oui | non |
 
 Les noms d'options sont ceux du pilote VEVOR, donc les commandes `lp -o ...` existantes continuent de fonctionner.
@@ -90,6 +93,20 @@ même si la tâche est annulée sur le Mac. Vérifié sur papier avec le microlo
 
 **Ne pas imprimer les étiquettes vides** (`SkipBlankLabels`). Une page sans rien à imprimer ne fait
 sortir aucune étiquette. Mettez `0` pour faire sortir les étiquettes vides.
+
+**Pages plus grandes que l'étiquette** (`FitOversize`). Quand on choisit cette imprimante dans la
+fenêtre d'impression, macOS garde le format de papier de l'imprimante précédente, souvent A4 ou
+Letter. L'application met alors la page en forme pour ce format, et le pilote VEVOR n'imprime que le
+coin qui tient sur l'étiquette. Ce pilote retire au contraire les marges blanches de la page et
+ajuste son contenu à l'étiquette, sans jamais l'agrandir par rapport au document. Une page en
+paysage, comme une étiquette 6 x 4 po, est tournée. Une étiquette d'envoi placée sur une page A4 est
+aussi extraite, tant que la page ne contient rien d'autre. Les pages qui tiennent déjà sur
+l'étiquette, à 5 % près, ne sont pas modifiées. Choisissez `Crop` (« Rogner ») pour l'ancien
+comportement.
+
+Laissez donc le format de papier tel quel pour imprimer une étiquette. Si vous le mettez sur 4 x 6 po
+et choisissez ensuite une autre imprimante dans la même fenêtre, macOS garde le 4 x 6 po pour cette
+autre imprimante. Cela vient de macOS, et un pilote ne peut pas le changer.
 
 **Couper la fin vide** (`SavePaper`). Sur papier continu, la page s'arrête 3 mm après la dernière
 ligne imprimée, avec un minimum de 10 mm. Sans effet avec les étiquettes à espace ou à marque noire.
@@ -118,7 +135,9 @@ les corrections sont les bienvenues.
 
 `src/rastertovevor.c` est un filtre CUPS : il lit le raster 8 bits produit par macOS, le convertit en
 image 1 bit et l'envoie avec les commandes TSPL `SIZE`, `GAP`, `DENSITY`, `SPEED`, `BITMAP`, `PRINT`.
-`tools/make_ppd.py` génère le fichier PPD qui décrit l'imprimante et ses options.
+Avant lui, `src/pdftolabel.c` ajuste les pages PDF plus grandes que l'étiquette avec Core Graphics,
+ce qui garde le contenu vectoriel jusqu'à la résolution de l'imprimante. `tools/make_ppd.py` génère
+le fichier PPD qui décrit l'imprimante et ses options.
 
 ## Compiler soi-même
 

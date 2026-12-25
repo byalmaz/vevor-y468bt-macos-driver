@@ -15,7 +15,9 @@ Apple Silicon Mac. It also installs a background launch daemon that the system k
 This driver:
 
 - prints the same labels: with default settings it sends the printer exactly the same bytes as the
-  VEVOR driver for every non-blank page;
+  VEVOR driver for every non-blank page that fits the label;
+- fits pages larger than the label onto it instead of printing only their corner, which is what
+  happens when the macOS print dialog keeps the A4 or Letter paper of another printer;
 - does not feed an empty label for a blank page;
 - can dither grayscale images, with an automatic mode that leaves text and barcodes untouched;
 - can let the printer repeat identical labels instead of sending each copy again;
@@ -66,6 +68,7 @@ sudo bash /Library/Printers/VevorY468Natif/uninstall.sh
 | Rotation | 0°, 90°, 180°, 270° | 0° |
 | Horizontal / vertical offset | -20 to +20 mm | 0 |
 | Skip blank labels | no, yes | yes |
+| Pages larger than the label | fit to the label, crop | fit to the label |
 | Trim blank end (continuous paper) | no, yes | no |
 
 Option keywords are the same as in the VEVOR driver, so existing `lp -o ...` commands keep working.
@@ -86,6 +89,18 @@ firmware 1.2.2.
 
 **Skip blank labels** (`SkipBlankLabels`). A page with nothing to print feeds no label. Set it to
 `0` to feed blank labels.
+
+**Pages larger than the label** (`FitOversize`). When you pick this printer in the print dialog,
+macOS keeps the paper size of the previous printer, often A4 or Letter. The application then lays
+the page out for that paper, and the VEVOR driver prints only the corner that fits on the label.
+This driver instead removes the blank margins of such a page and fits its content to the label,
+never larger than in the document. A landscape page, such as a 6 x 4 in label, is turned. It also
+extracts a shipping label placed on an A4 page, as long as the page holds nothing else. Pages that
+already fit the label, within 5 %, are not touched. Set it to `Crop` for the old behavior.
+
+So leave the paper size alone when you print a label. If you do set it to 4 x 6 in and then pick
+another printer in the same dialog, macOS carries the 4 x 6 in over to that printer. This comes from
+macOS, and a printer driver cannot change it.
 
 **Trim blank end** (`SavePaper`). On continuous paper, the page stops 3 mm after the last printed
 line, with a minimum of 10 mm. It does nothing with gap or black mark labels.
@@ -114,7 +129,9 @@ corrections are welcome.
 
 `src/rastertovevor.c` is a CUPS filter. It reads the 8-bit raster produced by macOS, converts it to
 a 1-bit image and sends it with the TSPL commands `SIZE`, `GAP`, `DENSITY`, `SPEED`, `BITMAP` and
-`PRINT`. `tools/make_ppd.py` generates the PPD file that describes the printer and its options.
+`PRINT`. Before it, `src/pdftolabel.c` fits PDF pages larger than the label, using Core Graphics so
+the content stays vector until the printer's resolution. `tools/make_ppd.py` generates the PPD file
+that describes the printer and its options.
 
 ## Build from source
 

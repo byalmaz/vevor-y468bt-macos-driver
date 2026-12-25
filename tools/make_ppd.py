@@ -3,9 +3,12 @@
 
 usage : make_ppd.py <chemin du filtre> <fichier PPD de sortie>
 
+Le préfiltre pdftolabel doit se trouver dans le même dossier que le filtre.
+
 Le texte de base est en anglais ; les autres langues sont ajoutées par les mots-clés
 de traduction de CUPS (*xx.Translation ...), que macOS choisit selon la langue de l'utilisateur.
 """
+import os
 import sys
 
 # (mot-clé, largeur, hauteur) en points : mêmes formats et mêmes dimensions que le pilote constructeur.
@@ -78,6 +81,7 @@ TEXT = {
         "gray_auto": "Automatic (sharp text, dithered images)",
         "copies": "Printer repeats identical labels", "grp_eco": "Paper saving",
         "skip_blank": "Skip blank labels", "save_paper": "Trim blank end (continuous paper)",
+        "oversize": "Pages larger than the label", "oversize_fit": "Fit to the label", "oversize_crop": "Crop",
     },
     "zh_CN": {
         "size": "标签尺寸", "res": "分辨率", "grp_printer": "打印机设置",
@@ -91,6 +95,7 @@ TEXT = {
         "gray_auto": "自动（文字清晰，图像抖动）",
         "copies": "由打印机重复相同标签", "grp_eco": "节省纸张",
         "skip_blank": "跳过空白标签", "save_paper": "裁掉末尾空白（连续纸）",
+        "oversize": "大于标签的页面", "oversize_fit": "缩放以适合标签", "oversize_crop": "裁剪",
     },
     "hi": {
         "size": "लेबल का आकार", "res": "रिज़ॉल्यूशन", "grp_printer": "प्रिंटर",
@@ -104,6 +109,7 @@ TEXT = {
         "gray_auto": "ऑटो (स्पष्ट पाठ, डिथर छवियाँ)",
         "copies": "समान लेबल प्रिंटर दोहराए", "grp_eco": "कागज़ की बचत",
         "skip_blank": "खाली लेबल छोड़ें", "save_paper": "खाली अंत हटाएँ (निरंतर कागज़)",
+        "oversize": "लेबल से बड़े पेज", "oversize_fit": "लेबल में फ़िट करें", "oversize_crop": "काटें",
     },
     "es": {
         "size": "Tamaño de etiqueta", "res": "Resolución", "grp_printer": "Ajustes de la impresora",
@@ -118,6 +124,7 @@ TEXT = {
         "gray_auto": "Automático (texto nítido, imágenes tramadas)",
         "copies": "La impresora repite las etiquetas idénticas", "grp_eco": "Ahorro de papel",
         "skip_blank": "Omitir etiquetas en blanco", "save_paper": "Recortar el final en blanco (papel continuo)",
+        "oversize": "Páginas más grandes que la etiqueta", "oversize_fit": "Ajustar a la etiqueta", "oversize_crop": "Recortar",
     },
     "fr": {
         "size": "Format d'étiquette", "res": "Résolution", "grp_printer": "Réglages de l'imprimante",
@@ -132,6 +139,7 @@ TEXT = {
         "gray_auto": "Automatique (texte net, images tramées)",
         "copies": "Copies répétées par l'imprimante", "grp_eco": "Économie de papier",
         "skip_blank": "Ne pas imprimer les étiquettes vides", "save_paper": "Couper la fin vide (papier continu)",
+        "oversize": "Pages plus grandes que l'étiquette", "oversize_fit": "Ajuster à l'étiquette", "oversize_crop": "Rogner",
     },
     "ar": {
         "size": "حجم الملصق", "res": "الدقة", "grp_printer": "إعدادات الطابعة",
@@ -145,6 +153,7 @@ TEXT = {
         "gray_auto": "تلقائي (نص واضح، صور منقطة)",
         "copies": "الطابعة تكرر الملصقات المتطابقة", "grp_eco": "توفير الورق",
         "skip_blank": "تخطي الملصقات الفارغة", "save_paper": "قص النهاية الفارغة (ورق متصل)",
+        "oversize": "صفحات أكبر من الملصق", "oversize_fit": "ملاءمة مع الملصق", "oversize_crop": "قص",
     },
     "bn": {
         "size": "লেবেলের আকার", "res": "রেজোলিউশন", "grp_printer": "প্রিন্টার",
@@ -158,6 +167,7 @@ TEXT = {
         "gray_auto": "অটো (স্পষ্ট লেখা, ডিদার ছবি)",
         "copies": "প্রিন্টারে কপি পুনরাবৃত্তি", "grp_eco": "কাগজ সাশ্রয়",
         "skip_blank": "ফাঁকা লেবেল বাদ দিন", "save_paper": "ফাঁকা শেষ অংশ ছাঁটুন (রোল কাগজ)",
+        "oversize": "লেবেলের চেয়ে বড় পৃষ্ঠা", "oversize_fit": "লেবেলে মানিয়ে নিন", "oversize_crop": "কেটে ফেলুন",
     },
     "pt": {
         "size": "Tamanho da etiqueta", "res": "Resolução", "grp_printer": "Ajustes da impressora",
@@ -171,6 +181,7 @@ TEXT = {
         "gray_auto": "Automático (texto nítido, imagens pontilhadas)",
         "copies": "A impressora repete etiquetas idênticas", "grp_eco": "Economia de papel",
         "skip_blank": "Ignorar etiquetas em branco", "save_paper": "Cortar o final em branco (papel contínuo)",
+        "oversize": "Páginas maiores que a etiqueta", "oversize_fit": "Ajustar à etiqueta", "oversize_crop": "Cortar",
     },
     "ru": {
         "size": "Размер этикетки", "res": "Разрешение", "grp_printer": "Настройки принтера",
@@ -184,6 +195,7 @@ TEXT = {
         "gray_auto": "Авто (чёткий текст, растр для изображений)",
         "copies": "Принтер повторяет одинаковые этикетки", "grp_eco": "Экономия бумаги",
         "skip_blank": "Пропускать пустые этикетки", "save_paper": "Обрезать пустой конец (непрерывная лента)",
+        "oversize": "Страницы больше этикетки", "oversize_fit": "Вписать в этикетку", "oversize_crop": "Обрезать",
     },
     "ur": {
         "size": "لیبل کا سائز", "res": "ریزولوشن", "grp_printer": "پرنٹر کی ترتیبات",
@@ -197,6 +209,7 @@ TEXT = {
         "gray_auto": "خودکار (واضح متن، ڈیدر تصاویر)",
         "copies": "یکساں لیبل پرنٹر خود دہرائے", "grp_eco": "کاغذ کی بچت",
         "skip_blank": "خالی لیبل چھوڑ دیں", "save_paper": "خالی آخری حصہ کاٹیں (مسلسل کاغذ)",
+        "oversize": "لیبل سے بڑے صفحات", "oversize_fit": "لیبل میں فٹ کریں", "oversize_crop": "کاٹ دیں",
     },
 }
 LANGUAGES = [lang for lang in TEXT if lang != "en"]
@@ -265,7 +278,7 @@ def build(filter_path):
     out = [
         '*PPD-Adobe: "4.3"',
         '*FormatVersion: "4.3"',
-        '*FileVersion: "1.2"',
+        '*FileVersion: "1.3"',
         "*LanguageVersion: English",
         "*LanguageEncoding: ISOLatin1",
         '*PCFileName: "VEVY468N.PPD"',
@@ -286,6 +299,7 @@ def build(filter_path):
         "*cupsModelNumber: 20",
         "*cupsManualCopies: True",
         '*cupsFilter: "application/vnd.cups-raster 0 %s"' % filter_path,
+        '*cupsPreFilter: "application/pdf 0 %s"' % os.path.join(os.path.dirname(filter_path), "pdftolabel"),
         '*cupsLanguages: "%s"' % " ".join(LANGUAGES),
         "",
     ]
@@ -342,6 +356,7 @@ def build(filter_path):
     option(out, labels, "Rotate", tr("rot"), "0",
            [("0", tr("rot_none")), ("1", tr("rot_180")), ("2", tr("rot_cw")), ("3", tr("rot_ccw"))], order=160)
     option(out, labels, "AutoDotted", tr("dotted"), "0", yes_no, order=160)
+    option(out, labels, "FitOversize", tr("oversize"), "Fit", [("Fit", tr("oversize_fit")), ("Crop", tr("oversize_crop"))])
     out += ["*CloseGroup: PageSet", "", "*OpenGroup: PaperSaving/%s" % en["grp_eco"]]
     labels.append(("PaperSaving", tr("grp_eco"), []))
     option(out, labels, "SkipBlankLabels", tr("skip_blank"), "1", yes_no)

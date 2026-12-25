@@ -1,5 +1,6 @@
 build/
 dist/rastertovevor
+dist/pdftolabel
 dist/VEVOR-Y468BT-natif.ppd
 dist/*.pkg
 test/*.ras

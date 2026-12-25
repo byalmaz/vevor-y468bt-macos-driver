@@ -18,7 +18,7 @@ if [ -z "${DRY_RUN:-}" ] && [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 
-for f in rastertovevor VEVOR-Y468BT-natif.ppd; do
+for f in rastertovevor pdftolabel VEVOR-Y468BT-natif.ppd; do
   [ -f "$HERE/$f" ] || { echo "Fichier manquant : $HERE/$f (lancer « make » d'abord)" >&2; exit 1; }
 done
 
@@ -26,11 +26,12 @@ if [ "$HERE" != "$DEST" ]; then
   # CUPS n'exécute un filtre que s'il appartient à root et n'est modifiable par personne d'autre.
   run install -d -o root -g wheel -m 755 "$DEST"
   run install -o root -g wheel -m 755 "$HERE/rastertovevor" "$DEST/rastertovevor"
+  run install -o root -g wheel -m 755 "$HERE/pdftolabel" "$DEST/pdftolabel"
   run install -o root -g wheel -m 644 "$HERE/VEVOR-Y468BT-natif.ppd" "$DEST/VEVOR-Y468BT-natif.ppd"
   for f in install.sh uninstall.sh supprimer-pilote-intel.sh; do
     run install -o root -g wheel -m 755 "$HERE/$f" "$DEST/$f"
   done
-  run xattr -d com.apple.quarantine "$DEST/rastertovevor" 2>/dev/null || true
+  run xattr -d com.apple.quarantine "$DEST/rastertovevor" "$DEST/pdftolabel" 2>/dev/null || true
 fi
 
 # Adresse USB : celle d'une file existante, sinon détection, sinon adresse connue.
